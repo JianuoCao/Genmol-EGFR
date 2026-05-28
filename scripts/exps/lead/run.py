@@ -39,6 +39,8 @@ class GenMolOpt():
     def __init__(self, args):
         super().__init__()
         self.args = args
+        random.seed(self.args.seed)
+        np.random.seed(self.args.seed)
 
         # df = pd.read_csv('scripts/exps/lead/docking/actives.csv')
         # Get the directory where the current script is located
@@ -59,6 +61,9 @@ class GenMolOpt():
 
         self.fname = f'results/{self.args.oracle_name}_id{self.args.start_mol_idx}_' + \
                      f'thr{self.args.sim_thr}_{self.args.seed}.csv'
+        if self.args.remask_strategy != 'random':
+            temp = str(self.args.attribution_temp).replace('.', 'p')
+            self.fname = self.fname[:-4] + f'_{self.args.remask_strategy}_{self.args.attribution_scorer}_t{temp}.csv'
         print(f'\033[92m{self.fname}\033[0m')
         self.fname = os.path.join(ROOT_DIR, self.fname)
 
@@ -93,6 +98,34 @@ class GenMolOpt():
         mols = rxn.RunReactants((Chem.MolFromSmiles(frag1), Chem.MolFromSmiles(frag2)))
         idx = np.random.randint(len(mols))
         return mols[idx][0]
+
+    def make_attribution_scorer(self):
+        if self.args.remask_strategy == 'random':
+            return None
+
+        if self.args.attribution_scorer == 'population':
+            pop_score_dict = {}
+            for score, frag in self.population:
+                pop_score_dict[frag] = max(score, pop_score_dict.get(frag, -float('inf')))
+
+            def population_scorer(smiles):
+                frags = cut(smiles)
+                scores = [pop_score_dict[f] for f in frags if f in pop_score_dict]
+                return float(np.mean(scores)) if scores else 0.0
+            return population_scorer
+
+        def scorer(smiles):
+            mol = Chem.MolFromSmiles(smiles)
+            if mol is None:
+                return -float('inf')
+            qed = QED.qed(mol)
+            sa = (10 - sascorer.calculateScore(mol)) / 9
+            if self.args.attribution_scorer == 'qed':
+                return qed
+            if self.args.attribution_scorer == 'sa':
+                return sa
+            return qed * sa
+        return scorer
     
     def update_population(self, smiles_list, prop_list):
         rv_list, rq_list, rs_list, rsim_list = prop_list
@@ -107,7 +140,13 @@ class GenMolOpt():
             frag1, frag2 = random.sample([frag for prop, frag in self.population], 2)
             smiles = Chem.MolToSmiles(self.attach(frag1, frag2))
             if smiles is None: continue
-            smiles = self.sampler.mask_modification(smiles, min_len=50, gamma=self.args.gamma)
+            smiles = self.sampler.mask_modification(
+                smiles,
+                min_len=50,
+                gamma=self.args.gamma,
+                remask_strategy=self.args.remask_strategy,
+                scorer=self.make_attribution_scorer(),
+                attribution_temp=self.args.attribution_temp)
             if smiles is not None:
                 smiles = sorted(smiles.split('.'), key=len)[-1]     # get the largest
             return smiles
@@ -142,6 +181,11 @@ if __name__ == '__main__':
     parser.add_argument('--num_gen',                type=int,   default=100)
     parser.add_argument('--num_iter',               type=int,   default=10)
     parser.add_argument('--gamma',                  type=float, default=0)
+    parser.add_argument('--remask_strategy',        type=str,   default='random',
+                        choices=['random', 'attribution'])
+    parser.add_argument('--attribution_scorer',     type=str,   default='qed',
+                        choices=['qed', 'sa', 'combined', 'population'])
+    parser.add_argument('--attribution_temp',       type=float, default=0.0)
     args = parser.parse_args()
 
     GenMolOpt(args).run()

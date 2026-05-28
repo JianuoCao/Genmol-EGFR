@@ -21,6 +21,7 @@ import warnings
 warnings.filterwarnings('ignore')
 
 import itertools
+import numpy as np
 import pickle
 import torch
 import random
@@ -36,6 +37,8 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__fi
 
 def load_model_from_path(path):
     model = GenMol.load_from_checkpoint(path)
+    if torch.cuda.is_available():
+        model = model.to('cuda')
     model.backbone.eval()
     if model.ema:
         model.ema.store(itertools.chain(model.backbone.parameters()))
@@ -166,7 +169,8 @@ class Sampler:
             return filter_by_substructure(samples, fragment)
         return samples
 
-    def mask_modification(self, smiles, min_len=30, **kwargs):
+    def mask_modification(self, smiles, min_len=30, scorer=None, attribution_temp=0.0,
+                          remask_strategy='random', **kwargs):
         encoded_smiles = sf.SAFEConverter(slicer=self.slicer, ignore_stereo=True).encoder(smiles, allow_empty=True)
         x = self.model.tokenizer([encoded_smiles],
                                   return_tensors='pt',
@@ -174,7 +178,9 @@ class Sampler:
                                   max_length=self.model.config.model.max_position_embeddings)['input_ids']
         if x.shape[-1] < min_len:
             return self.addmask(smiles, num_edit=min_len-x.shape[-1]+1, **kwargs)
-        return self.remask(smiles, input_ids=x, **kwargs)
+        return self.remask(smiles, input_ids=x, encoded_smiles=encoded_smiles,
+                           scorer=scorer, attribution_temp=attribution_temp,
+                           remask_strategy=remask_strategy, **kwargs)
 
     def addmask(self, smiles, num_edit=3, **kwargs):
         try:
@@ -185,7 +191,60 @@ class Sampler:
             return samples[0]
         return smiles
     
-    def remask(self, smiles, input_ids=None, **kwargs):
+    def _compute_fragment_attributions(self, encoded_smiles, scorer):
+        frags = encoded_smiles.split('.')
+        full_smiles = safe_to_smiles(encoded_smiles, fix=True)
+        if full_smiles is None:
+            return None
+
+        full_score = scorer(full_smiles)
+        if full_score is None:
+            return None
+
+        attributions = []
+        for i in range(len(frags)):
+            remaining = '.'.join(frags[:i] + frags[i+1:])
+            remaining_smiles = safe_to_smiles(remaining, fix=True) if remaining else None
+            if remaining_smiles is None:
+                attributions.append(-float('inf'))
+                continue
+            score_without_fragment = scorer(remaining_smiles)
+            if score_without_fragment is None:
+                attributions.append(-float('inf'))
+            else:
+                attributions.append(full_score - score_without_fragment)
+        return attributions
+
+    def _select_fragment_for_remask(self, special_token_idx, encoded_smiles=None,
+                                    scorer=None, attribution_temp=0.0,
+                                    remask_strategy='random'):
+        n_frags = len(special_token_idx) - 1
+        if remask_strategy != 'attribution' or scorer is None or encoded_smiles is None or n_frags <= 1:
+            return random.randint(0, n_frags - 1)
+
+        attributions = self._compute_fragment_attributions(encoded_smiles, scorer)
+        if not attributions or len(attributions) != n_frags:
+            return random.randint(0, n_frags - 1)
+
+        if len(set(attributions)) == 1:
+            return random.randint(0, n_frags - 1)
+
+        if attribution_temp <= 0:
+            return int(np.argmin(attributions))
+
+        attr_array = np.array(attributions, dtype=float)
+        if np.isneginf(attr_array).any():
+            probs = np.isneginf(attr_array).astype(float)
+            probs = probs / probs.sum()
+        else:
+            logits = -attr_array / attribution_temp
+            logits = logits - np.nanmax(logits)
+            probs = np.exp(logits)
+            probs = probs / probs.sum()
+        return int(np.random.choice(n_frags, p=probs))
+
+    def remask(self, smiles, input_ids=None, encoded_smiles=None, scorer=None,
+               attribution_temp=0.0, remask_strategy='random', **kwargs):
         x = input_ids
         if x is None:
             encoded_smiles = sf.SAFEConverter(slicer=self.slicer, ignore_stereo=True).encoder(smiles, allow_empty=True)
@@ -193,10 +252,17 @@ class Sampler:
                                      return_tensors='pt',
                                      truncation=True,
                                      max_length=self.model.config.model.max_position_embeddings)['input_ids']
+        elif encoded_smiles is None:
+            encoded_smiles = sf.SAFEConverter(slicer=self.slicer, ignore_stereo=True).encoder(smiles, allow_empty=True)
         
         # fragment mask replacement
         special_token_idx = [0] + (x[0] == self.dot_index).nonzero(as_tuple=True)[0].tolist() + [len(x[0]) - 1]
-        frag_idx = random.randint(0, len(special_token_idx) - 2)
+        frag_idx = self._select_fragment_for_remask(
+            special_token_idx,
+            encoded_smiles=encoded_smiles,
+            scorer=scorer,
+            attribution_temp=attribution_temp,
+            remask_strategy=remask_strategy)
         mask_start_idx = special_token_idx[frag_idx] + 1
         mask_end_idx = special_token_idx[frag_idx + 1]
         num_insert_mask = random.randint(5, 15)

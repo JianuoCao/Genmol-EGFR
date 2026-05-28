@@ -17,6 +17,11 @@ var/
 wheels/
 share/python-wheels/
 *.egg-info/
+
+# Local checkpoints, tokenizers, and experiment outputs
+ckpts/
+scripts/exps/lead/results/
+scripts/exps/pmo/main/genmol/results/
 .installed.cfg
 *.egg
 MANIFEST

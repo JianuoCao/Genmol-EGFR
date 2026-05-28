@@ -20,7 +20,7 @@ from time import time
 import pandas as pd
 import numpy as np
 from rdkit import Chem
-from rdkit.Chem import AllChem
+from rdkit.Chem import AllChem, QED
 from easydict import EasyDict
 from scripts.exps.pmo.main.optimizer import BaseOptimizer
 from genmol.sampler import Sampler
@@ -41,6 +41,9 @@ class GenMol_Optimizer(BaseOptimizer):
         config = EasyDict(config)
         config.seed = self.args.seed
         config.oracle_name = self.args.oracle
+        config.remask_strategy = self.args.remask_strategy
+        config.attribution_scorer = self.args.attribution_scorer
+        config.attribution_temp = self.args.attribution_temp
         GenMolOpt(config, self.oracle).run()
 
 
@@ -66,6 +69,9 @@ class GenMolOpt():
         self.iter = 0
         
         self.fname = f'main/genmol/results/{args.oracle_name}_{args.seed}.csv'
+        if self.args.remask_strategy != 'random':
+            temp = str(self.args.attribution_temp).replace('.', 'p')
+            self.fname = self.fname[:-4] + f'_{self.args.remask_strategy}_{self.args.attribution_scorer}_t{temp}.csv'
         print(f'\033[92m{self.fname}\033[0m')
     
     def set_initial_population(self):
@@ -78,6 +84,20 @@ class GenMolOpt():
         mols = rxn.RunReactants((Chem.MolFromSmiles(frag1), Chem.MolFromSmiles(frag2)))
         idx = np.random.randint(len(mols))
         return mols[idx][0]
+
+    def make_attribution_scorer(self):
+        if self.args.remask_strategy == 'random':
+            return None
+
+        if self.args.attribution_scorer == 'oracle':
+            return self.oracle
+
+        def scorer(smiles):
+            mol = Chem.MolFromSmiles(smiles)
+            if mol is None:
+                return -float('inf')
+            return QED.qed(mol)
+        return scorer
     
     def update_population(self, smiles, prop):
         population = {frag for prop, frag in self.population}
@@ -93,7 +113,12 @@ class GenMolOpt():
             smiles = Chem.MolToSmiles(self.attach(frag1, frag2))
             if smiles is None: continue
             if self.iter > self.args.warmup:
-                smiles = self.sampler.mask_modification(smiles, gamma=self.args.gamma)
+                smiles = self.sampler.mask_modification(
+                    smiles,
+                    gamma=self.args.gamma,
+                    remask_strategy=self.args.remask_strategy,
+                    scorer=self.make_attribution_scorer(),
+                    attribution_temp=self.args.attribution_temp)
                 if smiles is not None:
                     smiles = max(smiles.split('.'), key=len)    # get the largest
             if self.args.min_mol_size <= Chem.MolFromSmiles(smiles).GetNumAtoms() <= self.args.max_mol_size:

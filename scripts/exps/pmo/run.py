@@ -34,6 +34,11 @@ def main():
     parser.add_argument('--max_oracle_calls', type=int, default=10000)
     parser.add_argument('--freq_log', type=int, default=100)
     parser.add_argument('-s', '--seed', type=int, default=1)
+    parser.add_argument('--remask_strategy', type=str, default='random',
+                        choices=['random', 'attribution'])
+    parser.add_argument('--attribution_scorer', type=str, default='oracle',
+                        choices=['oracle', 'qed'])
+    parser.add_argument('--attribution_temp', type=float, default=0.0)
     parser.add_argument('-o', '--oracle', default='albuterol_similarity',
                         choices=['albuterol_similarity',
                                  'amlodipine_mpo',

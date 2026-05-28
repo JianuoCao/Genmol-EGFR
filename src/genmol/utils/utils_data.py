@@ -36,7 +36,11 @@ def get_last_checkpoint(save_dir):
     
 
 def get_tokenizer():
-    tk = SAFETokenizer.from_pretrained('datamol-io/safe-gpt').get_pretrained()
+    local_tokenizer_dir = os.path.join(os.getcwd(), 'ckpts', 'safe-gpt')
+    tokenizer_source = local_tokenizer_dir if os.path.exists(
+        os.path.join(local_tokenizer_dir, 'tokenizer.json')
+    ) else 'datamol-io/safe-gpt'
+    tk = SAFETokenizer.from_pretrained(tokenizer_source).get_pretrained()
     tk.add_tokens(['<', '>'])   # for bracket_safe
     return tk
 
