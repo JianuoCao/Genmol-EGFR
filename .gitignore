@@ -1,5 +1,8 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
+*.py[cod]
+*$py.class
+*.so
 
 # Distribution / packaging
 .Python
@@ -17,11 +20,94 @@ var/
 wheels/
 share/python-wheels/
 *.egg-info/
-
-# Local checkpoints, tokenizers, and experiment outputs
-ckpts/
-scripts/exps/lead/results/
-scripts/exps/pmo/main/genmol/results/
 .installed.cfg
 *.egg
 MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/bin/
+env/lib/
+env/include/
+.env
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb
+
+# IPython
+profile_default/
+ipython_config.py
+
+# Checkpoints and model weights
+ckpts/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Experiment results and outputs
+scripts/exps/lead/results/
+scripts/exps/pmo/main/
+scripts/exps/egfr/results/
+scripts/exps/egfr/bbb_cache/
+scripts/exps/denovo/results/
+scripts/exps/frag/results/
+scripts/exps/lead/logs/
+
+# Docking tmp files
+scripts/exps/egfr/docking/tmp/
+scripts/exps/egfr/docking/prepared/
+
+# Molecular structure files
+*.pdbqt
+*.mol
+*.pdb
+*.sdf
+*.pkl
+*.pdf
+
+# Wandb logs
+wandb/
+lightning_logs/
+outputs/
+multirun/
+
+# Data files (large)
+data/*.pk
+data/*.pkl
+data/*.h5
+data/*.hdf5
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Hydra outputs
+outputs/
+multirun/

@@ -249,7 +249,15 @@ class BaseOptimizer:
         torch.manual_seed(seed)
         random.seed(seed)
         self.seed = seed 
-        self.oracle.task_label = self.model_name + "_" + oracle.name + "_" + str(seed)
+        label = self.model_name + "_" + oracle.name + "_" + str(seed)
+        if getattr(self.args, "remask_strategy", "random") != "random":
+            temp = str(getattr(self.args, "attribution_temp", 0.0)).replace(".", "p")
+            label += (
+                f"_{self.args.remask_strategy}"
+                f"_{self.args.attribution_scorer}"
+                f"_t{temp}"
+            )
+        self.oracle.task_label = label
         self._optimize(oracle, config)
-        self.save_result(self.model_name + "_" + oracle.name + "_" + str(seed))
+        self.save_result(label)
         self.reset()

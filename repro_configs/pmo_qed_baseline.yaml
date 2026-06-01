@@ -1,6 +1,6 @@
 model_path: ../genmol-0/ckpts/model.ckpt
 population_size: 100
-min_mol_size: 20
+min_mol_size: 20 # 这个参数是为了限制生成的分子大小，避免生成过小或过大的分子。根据实际需求，可以调整这个参数的值。
 max_mol_size: 40
-warmup: 1000
-gamma: 0
+warmup: 1000 # 前多少轮只做片段拼接，不做 GenMol remasking。默认 1000。
+gamma: 0 # MCG guidance 相关强度，当前设置 0，等于不开启。
