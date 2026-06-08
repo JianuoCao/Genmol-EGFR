@@ -5,7 +5,7 @@ import tempfile
 
 sys.path.append(os.path.realpath("."))
 
-from scripts.exps.egfr_pmo.oracle import CsvDockingScorer, EgfrOracle, TableDockingScorer
+from scripts.exps.egfr_lead.oracle import CsvDockingScorer, EgfrOracle, TableDockingScorer
 
 
 CAFFEINE = "Cn1cnc2c1c(=O)n(C)c(=O)n2C"

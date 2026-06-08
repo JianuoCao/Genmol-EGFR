@@ -3,7 +3,7 @@ import sys
 
 sys.path.append(os.path.realpath("."))
 
-from scripts.exps.egfr_pmo.docking import parse_vina_affinities
+from scripts.exps.egfr_lead.docking import parse_vina_affinities
 
 
 def main() -> None:

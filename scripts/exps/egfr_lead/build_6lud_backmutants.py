@@ -188,9 +188,9 @@ def write_model(path: str, lines: list[str]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--template", default="scripts/exps/egfr/docking/raw/6LUD.pdb")
-    parser.add_argument("--donor", default="scripts/exps/egfr/docking/raw/1M17.pdb")
-    parser.add_argument("--out_dir", default="scripts/exps/egfr/docking/prepared")
+    parser.add_argument("--template", default="scripts/exps/egfr_lead/docking/raw/6LUD.pdb")
+    parser.add_argument("--donor", default="scripts/exps/egfr_lead/docking/raw/1M17.pdb")
+    parser.add_argument("--out_dir", default="scripts/exps/egfr_lead/docking/prepared")
     args = parser.parse_args()
 
     template_atoms = read_atoms(args.template)

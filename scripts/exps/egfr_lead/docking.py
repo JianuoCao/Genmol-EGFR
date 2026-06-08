@@ -19,7 +19,7 @@ DEFAULT_DOCKING_DIR = os.path.join(EGFR_DIR, "docking")
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(EGFR_DIR)))
 sys.path.append(ROOT_DIR)
 
-from scripts.exps.egfr_pmo.oracle import EAI045_SMILES, OSIMERTINIB_SMILES  # noqa: E402
+from scripts.exps.egfr_lead.oracle import EAI045_SMILES, OSIMERTINIB_SMILES  # noqa: E402
 
 DEFAULT_VINA_PROGRAM = os.path.join(ROOT_DIR, "scripts", "exps", "lead", "docking", "qvina02")
 DEFAULT_MUT_RECEPTOR = os.path.join(DEFAULT_DOCKING_DIR, "egfr_mut.pdbqt")
