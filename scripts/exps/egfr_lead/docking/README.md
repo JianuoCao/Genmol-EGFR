@@ -25,7 +25,7 @@ Backmutant construction:
 
 ```bash
 /home/zhangxs/anaconda3/envs/genmol/bin/python \
-  scripts/exps/egfr/build_6lud_backmutants.py
+  scripts/exps/egfr_lead/build_6lud_backmutants.py
 ```
 
 This writes:
@@ -49,11 +49,11 @@ The current receptors were prepared with Meeko and Gasteiger charges:
 Example control-cache command:
 
 ```bash
-/home/zhangxs/anaconda3/envs/genmol/bin/python scripts/exps/egfr/docking.py \
+/home/zhangxs/anaconda3/envs/genmol/bin/python scripts/exps/egfr_lead/docking.py \
   --include_controls \
-  --output_csv scripts/exps/egfr/results/egfr_docking_cache.csv \
-  --mut_receptor scripts/exps/egfr/docking/egfr_mut.pdbqt \
-  --wt_receptor scripts/exps/egfr/docking/egfr_wt.pdbqt \
+  --output_csv scripts/exps/egfr_lead/results/egfr_docking_cache.csv \
+  --mut_receptor scripts/exps/egfr_lead/docking/egfr_mut.pdbqt \
+  --wt_receptor scripts/exps/egfr_lead/docking/egfr_wt.pdbqt \
   --mut_box_center=-49.731,-0.039,-18.220 \
   --wt_box_center=-49.731,-0.039,-18.220
 ```

@@ -3,7 +3,7 @@ import sys
 
 sys.path.append(os.path.realpath("."))
 
-from scripts.exps.egfr_pmo.oracle import EAI045_SMILES, OSIMERTINIB_SMILES, EgfrOracle
+from scripts.exps.egfr_lead.oracle import EAI045_SMILES, OSIMERTINIB_SMILES, EgfrOracle
 
 
 def main() -> None:

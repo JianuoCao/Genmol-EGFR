@@ -23,6 +23,7 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+*.bak
 
 # Virtual environments
 .venv/
@@ -70,6 +71,9 @@ scripts/exps/lead/results/
 scripts/exps/pmo/main/
 scripts/exps/egfr/results/
 scripts/exps/egfr/bbb_cache/
+scripts/exps/egfr_*/results/**/*.log
+scripts/exps/egfr_*/results/**/logs/
+scripts/exps/egfr_*/results/**/gnina_work/
 scripts/exps/denovo/results/
 scripts/exps/frag/results/
 scripts/exps/lead/logs/
@@ -85,6 +89,7 @@ scripts/exps/egfr/docking/prepared/
 *.sdf
 *.pkl
 *.pdf
+!docs/*.pdf
 
 # Wandb logs
 wandb/
@@ -107,6 +112,11 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Local binaries and report build artifacts
+tools/
+ligand_gnina_mut.log
+2026-计算生物学-EGFR抗癌药物生成/
 
 # Hydra outputs
 outputs/
